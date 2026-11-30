@@ -1,3 +1,4 @@
+
 import streamlit as st
 from datetime import date
 import plotly.graph_objects as go
@@ -11,6 +12,14 @@ st.set_page_config(
     page_icon="🏆",
     layout="centered"
 )
+
+# -----------------------------
+# FRYSTA DATUM
+# -----------------------------
+
+ELECTION_NIGHT = date(2026, 9, 13)
+FROZEN_DATE = date(2026, 11, 30)
+FROZEN_DAYS = (FROZEN_DATE - ELECTION_NIGHT).days
 
 
 # -----------------------------
@@ -42,15 +51,15 @@ deltagare = [
 
 def beräkna_tabell(deltagare):
 
-    idag = date.today()
-
     resultat = []
 
     for person in deltagare:
 
-        gissat_datum = date.fromisoformat(person["gissat_datum"])
+        gissat_datum = date.fromisoformat(
+            person["gissat_datum"]
+        )
 
-        avvikelse = (gissat_datum - idag).days
+        avvikelse = (gissat_datum - FROZEN_DATE).days
 
         poäng = abs(avvikelse)
 
@@ -82,14 +91,12 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
 # -----------------------------
 # BANNER
 # -----------------------------
 
-election_night = date(2026, 9, 13)
-today = date.today()
-
-days_passed = (today - election_night).days
+days_passed = FROZEN_DAYS
 
 st.markdown(
     f"""
@@ -104,7 +111,7 @@ st.markdown(
         background-color: #f0f2f6;
         font-weight: bold;
     ">
-        <span>Days since election night:</span>
+        <span>Days to form government:</span>
         <span style="font-size: 24px;">{days_passed}</span>
     </div>
     """,
@@ -130,11 +137,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# -----------------------------
-# TABELL
-# -----------------------------
 
-resultat = beräkna_tabell(deltagare)
 # -----------------------------
 # TABELL
 # -----------------------------
@@ -209,6 +212,7 @@ html += """
 
 st.markdown(html, unsafe_allow_html=True)
 
+
 # -----------------------------
 # TIDSSERIE
 # -----------------------------
@@ -228,17 +232,12 @@ st.markdown(
 )
 
 
-# Valnatten
-election_night = date(2026, 9, 13)
+# -----------------------------
+# SKAPA TIDSSERIE
+# -----------------------------
 
-# Dagens datum
-today = date.today()
+days_passed = FROZEN_DAYS
 
-# Hur många dagar som har gått
-days_passed = (today - election_night).days
-
-
-# Skapa tidsserie från dag 0 till idag
 tidsserie = []
 
 for dag in range(0, days_passed + 1):
@@ -247,10 +246,8 @@ for dag in range(0, days_passed + 1):
 
     for person in deltagare:
 
-        # Personens gissning är uttryckt i dagar efter valnatten
         gissning = person["dagar"]
 
-        # Poäng på den aktuella dagen
         poäng = abs(gissning - dag)
 
         dagens_resultat.append({
@@ -270,7 +267,11 @@ for dag in range(0, days_passed + 1):
             "position": position
         })
 
-# Skapa graf
+
+# -----------------------------
+# SKAPA GRAF
+# -----------------------------
+
 fig = go.Figure()
 
 # En linje per person
@@ -298,7 +299,7 @@ for person in deltagare:
         )
     )
 
-    # Cirkel på senaste punkten
+    # Cirkel på sista punkten
     fig.add_trace(
         go.Scatter(
             x=[x[-1]],
@@ -314,11 +315,11 @@ for person in deltagare:
         )
     )
 
-# ---------------------------------
-# HOVER-ORDNING
-# ---------------------------------
 
-# För varje dag: skapa namnlistan i aktuell positionsordning
+# -----------------------------
+# HOVER-ORDNING
+# -----------------------------
+
 hover_order = {}
 
 for dag in range(0, days_passed + 1):
@@ -336,15 +337,15 @@ for dag in range(0, days_passed + 1):
     )
 
 
+# -----------------------------
+# UPPDATERA HOVER
+# -----------------------------
 
-# Uppdatera hover för varje linje och markör
 for trace in fig.data:
 
     namn = trace.name
     customdata = []
 
-    # Använd spårets faktiska x-värden.
-    # Linjer har alla dagar; markörer har bara dagens dag.
     for dag in trace.x:
 
         aktuell_rad = next(
@@ -366,6 +367,10 @@ for trace in fig.data:
         "<extra></extra>"
     )
 
+
+# -----------------------------
+# GRAFENS UTSEENDE
+# -----------------------------
 
 fig.update_layout(
     xaxis_title="Days since election night",
@@ -399,17 +404,22 @@ fig.update_layout(
         x=0
     ),
 
-    hovermode="closest"
+    hovermode="closest",
+    dragmode=False
 )
-fig.update_layout(dragmode=False)
+
+
+# -----------------------------
+# VISA GRAF
+# -----------------------------
+
 st.plotly_chart(
     fig,
-    use_container_width=True,  
+    use_container_width=True,
     config={
-    "displayModeBar": False,
-    "scrollZoom": False,
-    "doubleClick": False,
-    "dragmode": False
-}
-
+        "displayModeBar": False,
+        "scrollZoom": False,
+        "doubleClick": False,
+        "dragmode": False
+    }
 )
